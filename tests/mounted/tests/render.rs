@@ -171,7 +171,7 @@ fn feed_windows<V: waterui::View + 'static>(
     height: u16,
     view: impl Fn(CountingSource) -> V + 'static,
 ) {
-    let window = Binding::container(silence(SAMPLES_COUNT));
+    let window = Binding::new(silence(SAMPLES_COUNT));
     let subscriptions = Rc::new(Cell::new(0));
     let mut app = {
         let (window, subscriptions) = (window.clone(), Rc::clone(&subscriptions));
@@ -237,9 +237,9 @@ fn the_waveform_follows_successive_windows_without_recording_again() {
 /// canvas in place, and neither records it again.
 #[test]
 fn style_changes_repaint_without_recording_again() {
-    let line = Binding::container(Color::from(Srgb::new(0.0, 1.0, 0.8)));
-    let width = Binding::container(2.0_f32);
-    let glow = Binding::container(0.0_f32);
+    let line = Binding::new(Color::from(Srgb::new(0.0, 1.0, 0.8)));
+    let width = Binding::new(2.0_f32);
+    let glow = Binding::new(0.0_f32);
     let subscriptions = Rc::new(Cell::new(0));
     let mut app = {
         let (line, width, glow, subscriptions) = (
@@ -250,7 +250,7 @@ fn style_changes_repaint_without_recording_again() {
         );
         mount(480, 240, move || {
             Waveform::new(CountingSource {
-                window: Binding::container(sweep(SAMPLES_COUNT, 2.0, 24.0)),
+                window: Binding::new(sweep(SAMPLES_COUNT, 2.0, 24.0)),
                 subscriptions: Rc::clone(&subscriptions),
             })
             .line_color(line.clone())

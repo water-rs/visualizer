@@ -10,7 +10,7 @@
 //! a stylized waveform display with customizable visual effects.
 
 use waterkit_permission::{Permission, PermissionStatus, check, request};
-use waterui::app::App;
+use waterui::app::{App, Windows};
 use waterui::color::Srgb;
 use waterui::prelude::slider::slider;
 use waterui::prelude::*;
@@ -21,8 +21,8 @@ use waterui_visualizer::{AudioCapture, VisualizerTheme, Waveform};
 
 #[preview]
 pub fn demo() -> impl View {
-    let permission_granted = Binding::container(false);
-    let permission_status = Binding::container(Str::from_static(
+    let permission_granted = Binding::new(false);
+    let permission_status = Binding::new(Str::from_static(
         "Microphone access is required to start the live waveform.",
     ));
     let prompt_granted = permission_granted.clone();
@@ -49,7 +49,7 @@ fn microphone_permission_prompt(
         vstack((
             text("WaterUI Audio Visualizer")
                 .title()
-                .bold()
+                .bold(true)
                 .foreground(Srgb::WHITE),
             text!("{permission_status}").foreground(Srgb::WHITE),
             button("Enable Microphone")
@@ -87,10 +87,10 @@ fn visualizer() -> impl View {
     let theme = binding(VisualizerTheme::cyber());
 
     // State for theme index (for the label display)
-    let theme_index = Binding::usize(0);
+    let theme_index = Binding::new(0_usize);
 
     // State for sensitivity
-    let sensitivity = Binding::f64(1.2);
+    let sensitivity = Binding::new(1.2_f64);
 
     // Waveform visualizer with reactive bindings
     let capture = AudioCapture::new();
@@ -112,7 +112,7 @@ fn visualizer() -> impl View {
         // Bottom control panel
         vstack((
             text("WaterUI Audio Visualizer")
-                .bold()
+                .bold(true)
                 .foreground(Srgb::WHITE),
             spacer_min(16.0),
             text("Theme").foreground(Srgb::WHITE),
@@ -165,7 +165,7 @@ fn visualizer() -> impl View {
     zstack((waveform, controls_overlay)).ignore_safe_area(EdgeSet::ALL)
 }
 
-pub fn app(mut env: Environment) -> App {
+pub fn app(mut env: Environment) -> App<impl Windows> {
     env.install(Theme::new().color_scheme(ColorScheme::Dark));
-    App::new(demo, env)
+    App::new(env).window(Window::new("", demo))
 }

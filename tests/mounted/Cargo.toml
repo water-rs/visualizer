@@ -3,7 +3,7 @@ name = "waterui-visualizer-mounted-tests"
 version = "0.0.0"
 edition = "2024"
 publish = false
-rust-version = "1.99"
+rust-version = "1.100"
 description = "Mounted end-to-end tests for waterui-visualizer through a real backend runtime"
 
 # These tests drive a real backend runtime (`waterui-testing` + `hydrolysis` +

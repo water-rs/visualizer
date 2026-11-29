@@ -39,7 +39,7 @@ const TRACE_SMOOTHING: f32 = 0.3;
 ///     .line_color(Color::cyan())
 ///     .bg_color(Color::srgb(0, 0, 0))
 ///     .glow(0.8)
-///     .sensitivity(Binding::f64(1.5));
+///     .sensitivity(Binding::new(1.5_f64));
 /// ```
 #[derive(Clone, Debug)]
 #[must_use = "a `Waveform` does nothing unless it is rendered as part of a view"]
