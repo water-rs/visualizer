@@ -59,7 +59,6 @@ waterui-testing = "0.5.1"
 # water-rs/waterui#4054), which the crate draws through.
 [patch.crates-io]
 xcb = { git = "https://github.com/rust-x-bindings/rust-xcb", rev = "ae3b2cd080e78173223038ccbebdc644eaf4a9ad" }
-block = { git = "https://github.com/Dicklesworthstone/rust-block", rev = "b39ae859d1ee8e8cb5eef6a516471f1578d26b96" }
 
 # nami 0.13.0 predates the `scan` combinator (water-rs/nami#64) the spectrum
 # analysis is derived with. All three nami crates ride `dev` so the graph
