@@ -6,6 +6,6 @@ authors = ["Lexo Liu"]
 publish = false
 
 [dependencies]
-waterui = "0.5.0"
+waterui = "0.5.2"
 waterui-visualizer = { path = "../.." }
-waterkit-permission = "0.1.2"
+waterkit-permission = "0.3"

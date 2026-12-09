@@ -3,11 +3,9 @@
 use std::sync::Arc;
 
 use kurbo::BezPath;
-use waterui_core::{
-    Computed, Environment, IntoSignalF32, SignalExt as _, reactive::signal::IntoComputed,
-    view::View,
-};
+use waterui_core::{Computed, Environment, IntoSignal, SignalExt as _, view::View};
 use waterui_graphics::{canvas::Canvas, color::Color};
+use waterui_signal::IntoSignalF32;
 
 use crate::analysis::SampleSmoothing;
 use crate::canvas::{derive_path, draw_background, draw_glow, draw_outline, subscribe};
@@ -39,7 +37,7 @@ const TRACE_SMOOTHING: f32 = 0.3;
 ///     .line_color(Color::cyan())
 ///     .bg_color(Color::srgb(0, 0, 0))
 ///     .glow(0.8)
-///     .sensitivity(Binding::new(1.5_f64));
+///     .sensitivity(Binding::container(1.5_f64));
 /// ```
 #[derive(Clone, Debug)]
 #[must_use = "a `Waveform` does nothing unless it is rendered as part of a view"]

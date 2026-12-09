@@ -3,11 +3,9 @@
 use std::sync::Arc;
 
 use kurbo::{BezPath, Shape as _};
-use waterui_core::{
-    Computed, Environment, IntoSignalF32, SignalExt as _, reactive::signal::IntoComputed,
-    view::View,
-};
+use waterui_core::{Computed, Environment, IntoSignal, SignalExt as _, view::View};
 use waterui_graphics::{canvas::Canvas, color::Color};
+use waterui_signal::IntoSignalF32;
 
 use crate::analysis::SpectrumAnalyzer;
 use crate::audio::SAMPLES_COUNT;

@@ -12,17 +12,20 @@
 use waterkit_permission::{Permission, PermissionStatus, check, request};
 use waterui::app::{App, Windows};
 use waterui::color::Srgb;
+use waterui::graphics::color::Color;
 use waterui::prelude::slider::slider;
 use waterui::prelude::*;
 use waterui::preview;
 use waterui::reactive::binding;
 use waterui::shape::{Rectangle, ShapeExt};
-use waterui_visualizer::{AudioCapture, VisualizerTheme, Waveform};
+use waterui_visualizer::{
+    AudioCapture, RadialSpectrum, SAMPLES_COUNT, Samples, SpectrumBars, VisualizerTheme, Waveform,
+};
 
 #[preview]
 pub fn demo() -> impl View {
-    let permission_granted = Binding::new(false);
-    let permission_status = Binding::new(Str::from_static(
+    let permission_granted = Binding::container(false);
+    let permission_status = Binding::container(Str::from_static(
         "Microphone access is required to start the live waveform.",
     ));
     let prompt_granted = permission_granted.clone();
@@ -87,10 +90,10 @@ fn visualizer() -> impl View {
     let theme = binding(VisualizerTheme::cyber());
 
     // State for theme index (for the label display)
-    let theme_index = Binding::new(0_usize);
+    let theme_index = Binding::container(0_usize);
 
     // State for sensitivity
-    let sensitivity = Binding::new(1.2_f64);
+    let sensitivity = Binding::container(1.2_f64);
 
     // Waveform visualizer with reactive bindings
     let capture = AudioCapture::new();
@@ -168,4 +171,87 @@ fn visualizer() -> impl View {
 pub fn app(mut env: Environment) -> App<impl Windows> {
     env.install(Theme::new().color_scheme(ColorScheme::Dark));
     App::new(env).window(Window::new("", demo))
+}
+
+fn synthetic_sweep(len: usize, start: f64, end: f64) -> Samples {
+    let last = (len - 1) as f64;
+    (0..len)
+        .map(|index| {
+            let position = index as f64 / last;
+            let cycles = start.mul_add(position, (end - start) * position * position / 2.0);
+            (core::f64::consts::TAU * cycles).sin() as f32
+        })
+        .collect::<Vec<f32>>()
+        .into()
+}
+
+fn synthetic_spectrum_signal() -> Samples {
+    let tones = [
+        (3.0, 0.50),
+        (11.0, 0.30),
+        (37.0, 0.18),
+        (96.0, 0.10),
+        (240.0, 0.05),
+    ];
+    let last = (SAMPLES_COUNT - 1) as f64;
+    (0..SAMPLES_COUNT)
+        .map(|index| {
+            let position = index as f64 / last;
+            let value: f64 = tones
+                .iter()
+                .map(|(cycles, gain)| gain * (core::f64::consts::TAU * cycles * position).sin())
+                .sum();
+            value.clamp(-1.0, 1.0) as f32
+        })
+        .collect::<Vec<f32>>()
+        .into()
+}
+
+#[preview(width = 480, height = 240)]
+fn waveform_oscilloscope_preview() -> impl View {
+    Waveform::new(Computed::constant(synthetic_sweep(
+        SAMPLES_COUNT,
+        2.0,
+        24.0,
+    )))
+    .theme(VisualizerTheme::oscilloscope())
+    .line_width(2.0)
+}
+
+#[preview(width = 480, height = 240)]
+fn waveform_cyber_preview() -> impl View {
+    Waveform::new(Computed::constant(synthetic_sweep(
+        SAMPLES_COUNT,
+        2.0,
+        24.0,
+    )))
+    .theme(VisualizerTheme::cyber())
+    .sensitivity(1.2)
+}
+
+#[preview(width = 480, height = 240)]
+fn waveform_recorder_preview() -> impl View {
+    Waveform::new(Computed::constant(synthetic_sweep(
+        SAMPLES_COUNT,
+        2.0,
+        24.0,
+    )))
+    .theme(VisualizerTheme::recorder())
+    .sensitivity(1.2)
+}
+
+#[preview(width = 480, height = 240)]
+fn spectrum_bars_preview() -> impl View {
+    SpectrumBars::new(Computed::constant(synthetic_spectrum_signal())).bands(24)
+}
+
+#[preview(width = 360, height = 360)]
+fn radial_spectrum_preview() -> impl View {
+    RadialSpectrum::new(Computed::constant(synthetic_spectrum_signal()))
+        .bands(48)
+        .inner_radius(0.4)
+        .line_color(Color::from(Srgb::new(1.0, 0.45, 0.15)))
+        .glow_color(Color::from(Srgb::new(1.0, 0.2, 0.0)))
+        .glow(0.9)
+        .line_width(3.0)
 }
