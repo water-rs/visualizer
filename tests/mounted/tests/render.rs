@@ -1,5 +1,5 @@
 //! Renders every visualizer from a deterministic synthetic signal through the
-//! offscreen Hydrolysis renderer and writes the frames out to be looked at.
+//! offscreen Hydrolysis renderer.
 //!
 //! What the geometry has to *be* is asserted in the library's own unit tests,
 //! where a curve can be checked as a curve instead of as pixels. What these
@@ -7,13 +7,12 @@
 //! audio windows and style changes that follow only move live operands.
 
 use std::cell::Cell;
-use std::path::PathBuf;
 use std::rc::Rc;
 
 use hydrolysis_m3::Material3;
 use waterui::graphics::color::{Color, Srgb};
 use waterui_core::{Binding, Computed, SignalExt as _};
-use waterui_testing::{OffscreenApp, Snapshot, ui};
+use waterui_testing::{OffscreenApp, ui};
 use waterui_visualizer::{
     RadialSpectrum, SAMPLES_COUNT, SampleSource, Samples, SpectrumBars, VisualizerTheme, Waveform,
     silence,
@@ -91,13 +90,6 @@ fn windows() -> [Samples; 4] {
     ]
 }
 
-/// Where the exported PNGs are written.
-fn output(file: &str) -> PathBuf {
-    let directory = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join("visualizer");
-    std::fs::create_dir_all(&directory).expect("output directory must be creatable");
-    directory.join(file)
-}
-
 fn mount<V: waterui::View + 'static>(
     width: u16,
     height: u16,
@@ -108,12 +100,6 @@ fn mount<V: waterui::View + 'static>(
         .mount_offscreen(view)
 }
 
-fn save(snapshot: &Snapshot, file: &str) {
-    snapshot
-        .save_png(output(file))
-        .expect("the png must be writable");
-}
-
 #[test]
 fn the_waveform_draws_a_sine_sweep() {
     let mut app = mount(480, 240, || {
@@ -121,7 +107,7 @@ fn the_waveform_draws_a_sine_sweep() {
             .theme(VisualizerTheme::oscilloscope())
             .line_width(2.0)
     });
-    save(&app.snapshot(), "visualizer_waveform.png");
+    let _ = app.snapshot();
 }
 
 #[test]
@@ -129,7 +115,7 @@ fn the_spectrum_draws_bars_of_differing_height() {
     let mut app = mount(480, 240, || {
         SpectrumBars::new(Computed::constant(spectrum_signal())).bands(24)
     });
-    save(&app.snapshot(), "visualizer_bars.png");
+    let _ = app.snapshot();
 }
 
 #[test]
@@ -143,7 +129,7 @@ fn the_radial_spectrum_draws_a_closed_ring() {
             .glow(0.9)
             .line_width(3.0)
     });
-    save(&app.snapshot(), "visualizer_radial.png");
+    let _ = app.snapshot();
 }
 
 /// A source over a window binding that counts how often a canvas subscribes.
@@ -164,14 +150,13 @@ impl SampleSource for CountingSource {
 }
 
 /// Mounts `view` over a counting source, feeds it every window of
-/// [`windows`], and returns the frames and the subscription count after each.
+/// [`windows`], and asserts that each window changes the frame without recording again.
 fn feed_windows<V: waterui::View + 'static>(
-    name: &str,
     width: u16,
     height: u16,
     view: impl Fn(CountingSource) -> V + 'static,
 ) {
-    let window = Binding::new(silence(SAMPLES_COUNT));
+    let window = Binding::container(silence(SAMPLES_COUNT));
     let subscriptions = Rc::new(Cell::new(0));
     let mut app = {
         let (window, subscriptions) = (window.clone(), Rc::clone(&subscriptions));
@@ -183,7 +168,6 @@ fn feed_windows<V: waterui::View + 'static>(
         })
     };
     let mut previous = app.snapshot();
-    save(&previous, &format!("{name}_window0.png"));
     assert_eq!(subscriptions.get(), 1, "the canvas records at mount");
 
     for (index, samples) in windows().into_iter().enumerate() {
@@ -201,7 +185,6 @@ fn feed_windows<V: waterui::View + 'static>(
             "window {} must update the live operand, not record the canvas again",
             index + 1
         );
-        save(&frame, &format!("{name}_window{}.png", index + 1));
         previous = frame;
     }
 
@@ -214,21 +197,19 @@ fn feed_windows<V: waterui::View + 'static>(
 
 #[test]
 fn the_bars_follow_successive_windows_without_recording_again() {
-    feed_windows("windows_bars", 480, 240, |source| {
-        SpectrumBars::new(source).bands(24)
-    });
+    feed_windows(480, 240, |source| SpectrumBars::new(source).bands(24));
 }
 
 #[test]
 fn the_ring_follows_successive_windows_without_recording_again() {
-    feed_windows("windows_ring", 360, 360, |source| {
+    feed_windows(360, 360, |source| {
         RadialSpectrum::new(source).bands(48).glow(0.9)
     });
 }
 
 #[test]
 fn the_waveform_follows_successive_windows_without_recording_again() {
-    feed_windows("windows_waveform", 480, 240, |source| {
+    feed_windows(480, 240, |source| {
         Waveform::new(source).theme(VisualizerTheme::oscilloscope())
     });
 }
@@ -237,9 +218,9 @@ fn the_waveform_follows_successive_windows_without_recording_again() {
 /// canvas in place, and neither records it again.
 #[test]
 fn style_changes_repaint_without_recording_again() {
-    let line = Binding::new(Color::from(Srgb::new(0.0, 1.0, 0.8)));
-    let width = Binding::new(2.0_f32);
-    let glow = Binding::new(0.0_f32);
+    let line = Binding::container(Color::from(Srgb::new(0.0, 1.0, 0.8)));
+    let width = Binding::container(2.0_f32);
+    let glow = Binding::container(0.0_f32);
     let subscriptions = Rc::new(Cell::new(0));
     let mut app = {
         let (line, width, glow, subscriptions) = (
@@ -250,7 +231,7 @@ fn style_changes_repaint_without_recording_again() {
         );
         mount(480, 240, move || {
             Waveform::new(CountingSource {
-                window: Binding::new(sweep(SAMPLES_COUNT, 2.0, 24.0)),
+                window: Binding::container(sweep(SAMPLES_COUNT, 2.0, 24.0)),
                 subscriptions: Rc::clone(&subscriptions),
             })
             .line_color(line.clone())
@@ -259,7 +240,6 @@ fn style_changes_repaint_without_recording_again() {
         })
     };
     let mut previous = app.snapshot();
-    save(&previous, "style_initial.png");
 
     let mut step = |name: &str, change: &dyn Fn()| {
         change();
@@ -274,7 +254,6 @@ fn style_changes_repaint_without_recording_again() {
             1,
             "{name} must update a live operand, not record the canvas again"
         );
-        save(&frame, &format!("style_{name}.png"));
         previous = frame;
     };
     step("color", &|| {

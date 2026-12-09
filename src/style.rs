@@ -1,10 +1,8 @@
 //! Colors and stroke widths shared by every visualizer.
 
-use waterui_core::{
-    Computed, Environment, SignalExt as _, flatten_signal, impl_constant,
-    reactive::signal::IntoComputed,
-};
+use waterui_core::{Computed, Environment, IntoSignal, SignalExt as _, impl_constant};
 use waterui_graphics::color::{Color, WorkingColor};
+use waterui_signal::flatten_signal;
 
 /// Theme configuration shared by every visualizer.
 ///
@@ -206,9 +204,9 @@ impl Style {
 }
 
 /// Resolves `color` against `env`, keeping the result reactive.
-fn resolve_color(color: impl IntoComputed<Color>, env: &Environment) -> Computed<WorkingColor> {
+fn resolve_color(color: impl IntoSignal<Color>, env: &Environment) -> Computed<WorkingColor> {
     let env = env.clone();
-    flatten_signal(color.into_computed().map(move |color| color.resolve(&env)))
+    flatten_signal(color.into_signal().map(move |color| color.resolve(&env)))
 }
 
 /// Emits the style builder methods every visualizer view shares.
@@ -218,32 +216,32 @@ fn resolve_color(color: impl IntoComputed<Color>, env: &Environment) -> Computed
 macro_rules! style_methods {
     (ink = $ink:literal) => {
         /// Sets the visual theme.
-        pub fn theme(mut self, theme: impl IntoComputed<VisualizerTheme>) -> Self {
-            self.theme = theme.into_computed();
+        pub fn theme(mut self, theme: impl IntoSignal<VisualizerTheme>) -> Self {
+            self.theme = theme.into_signal().computed();
             self
         }
 
         /// Sets the sensitivity, the multiplier applied to the analyzed level.
-        pub fn sensitivity(mut self, sensitivity: impl IntoComputed<f64>) -> Self {
-            self.sensitivity = sensitivity.into_computed();
+        pub fn sensitivity(mut self, sensitivity: impl IntoSignal<f64>) -> Self {
+            self.sensitivity = sensitivity.into_signal().computed();
             self
         }
 
         /// Sets the background color.
-        pub fn bg_color(mut self, color: impl IntoComputed<Color>) -> Self {
-            self.style.background = Some(color.into_computed());
+        pub fn bg_color(mut self, color: impl IntoSignal<Color>) -> Self {
+            self.style.background = Some(color.into_signal().computed());
             self
         }
 
         #[doc = concat!("Sets the color of ", $ink, ".")]
-        pub fn line_color(mut self, color: impl IntoComputed<Color>) -> Self {
-            self.style.line = Some(color.into_computed());
+        pub fn line_color(mut self, color: impl IntoSignal<Color>) -> Self {
+            self.style.line = Some(color.into_signal().computed());
             self
         }
 
         #[doc = concat!("Sets the color of the glow around ", $ink, ".")]
-        pub fn glow_color(mut self, color: impl IntoComputed<Color>) -> Self {
-            self.style.glow = Some(color.into_computed());
+        pub fn glow_color(mut self, color: impl IntoSignal<Color>) -> Self {
+            self.style.glow = Some(color.into_signal().computed());
             self
         }
 

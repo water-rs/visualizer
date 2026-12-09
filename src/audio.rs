@@ -53,7 +53,7 @@ impl AudioCapture {
     pub fn new() -> Self {
         Self {
             state: Rc::new(AudioCaptureState {
-                samples: Binding::new(silence(SAMPLES_COUNT)),
+                samples: Binding::container(silence(SAMPLES_COUNT)),
                 active: Cell::new(false),
             }),
         }
